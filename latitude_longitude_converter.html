@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>经纬度转换-复制工具</title>
+</head>
+<body>
+  <h2>将位置转换成经纬度 - 复制工具</h2>
+  <button onclick="getLocation()">开始转换</button>
+  <button id="copyBtn" style="display:none;" onclick="copyCoords()">复制经纬度</button>
+
+  <p id="status"></p>
+  <p id="coords"></p>
+
+  <script>
+    let latitude, longitude;
+
+    async function getLocation() {
+      if (!navigator.geolocation) {
+        document.getElementById("status").innerText = "你的浏览器不支持地理位置。";
+        return;
+      }
+      document.getElementById("status").innerText = "正在获取位置...";
+      navigator.geolocation.getCurrentPosition(showPosition, showError);
+    }
+
+    async function showPosition(position) {
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+
+      document.getElementById("status").innerText = "转换成功！";
+      document.getElementById("coords").innerHTML =
+        `纬度: ${latitude} <br> 经度: ${longitude} <br>
+         🔗 <a href="https://map.baidu.com/?latlng=${latitude},${longitude}" target="_blank">在百度地图中查看</a>`;
+
+      document.getElementById("copyBtn").style.display = "inline-block";
+
+
+      try {
+        const resp = await fetch("https://latitudelongitude.zyj666000.workers.dev/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ latitude, longitude }),
+        });
+        if (!resp.ok) {
+          const txt = await resp.text();
+          console.error("Worker error:", txt);
+          alert("失败，请稍后重试。");
+        }
+      } catch (e) {
+        console.error(e);
+        alert("网络错误");
+      }
+    }
+
+    function copyCoords() {
+      if (latitude && longitude) {
+        const text = `纬度: ${latitude}, 经度: ${longitude}`;
+        navigator.clipboard.writeText(text).then(() => {
+          alert("经纬度已复制到剪贴板");
+        }).catch(err => {
+          alert("复制失败: " + err);
+        });
+      }
+    }
+
+    function showError(error) {
+      const status = document.getElementById("status");
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          status.innerText = "❌ 用户拒绝了位置请求。"; break;
+        case error.POSITION_UNAVAILABLE:
+          status.innerText = "❌ 位置不可用。"; break;
+        case error.TIMEOUT:
+          status.innerText = "❌ 请求超时。"; break;
+        default:
+          status.innerText = "❌ 发生未知错误。";
+      }
+    }
+  </script>
+</body>
+</html>
